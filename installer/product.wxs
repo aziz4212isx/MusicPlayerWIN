@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="COBA_MUSIC" Language="1033" Version="1.0.0.0" Manufacturer="COBA_MUSIC" UpgradeCode="0b8c79e9-2cb3-4f7f-9d5e-5a51cd58bc47">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine"/>
+    <MajorUpgrade AllowDowngrades="no" Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version is already installed"/>
+    <MediaTemplate/>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFilesFolder">
+        <Directory Id="INSTALLFOLDER" Name="COBA_MUSIC">
+          <Component Id="MainExeComponent" Guid="3a7f0eb9-4f5c-4d09-9a1b-922c9b44351d">
+            <File Id="MainExe" Source="..\dist\COBA_MUSIC.exe" KeyPath="yes" Name="COBA_MUSIC.exe"/>
+          </Component>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="ProgramMenuDir" Name="COBA_MUSIC">
+          <Component Id="StartMenuShortcutComponent" Guid="9a69397c-650e-43b8-b1d2-45a0cff33cf6">
+            <Shortcut Id="StartMenuShortcut" Name="COBA_MUSIC" Target="[INSTALLFOLDER]COBA_MUSIC.exe" WorkingDirectory="INSTALLFOLDER"/>
+            <RemoveFolder Id="ProgramMenuDirRemove" On="uninstall"/>
+            <RegistryValue Root="HKCU" Key="Software\COBA_MUSIC" Name="installed" Type="integer" Value="1" KeyPath="yes"/>
+          </Component>
+        </Directory>
+      </Directory>
+      <Directory Id="DesktopFolder">
+        <Component Id="DesktopShortcutComponent" Guid="c8fb69f3-bc16-4ea1-8aef-1c8810b2c2b3">
+          <Shortcut Id="DesktopShortcut" Name="COBA_MUSIC" Target="[INSTALLFOLDER]COBA_MUSIC.exe" WorkingDirectory="INSTALLFOLDER"/>
+          <RegistryValue Root="HKCU" Key="Software\COBA_MUSIC" Name="desktop" Type="integer" Value="1" KeyPath="yes"/>
+        </Component>
+      </Directory>
+    </Directory>
+    <Feature Id="MainFeature" Title="COBA_MUSIC" Level="1">
+      <ComponentRef Id="MainExeComponent"/>
+      <ComponentRef Id="StartMenuShortcutComponent"/>
+      <ComponentRef Id="DesktopShortcutComponent"/>
+    </Feature>
+  </Product>
+  </Wix>

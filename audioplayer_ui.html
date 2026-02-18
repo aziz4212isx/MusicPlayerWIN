@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AudioPlayer - Modern Music Experience</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #00fff5;
+            --secondary: #ff00ff;
+            --accent: #7b2ff7;
+            --bg-dark: #0a0a0f;
+            --bg-darker: #050508;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text: #ffffff;
+            --text-dim: #9ca3af;
+            --sidebar-width: 280px;
+            --player-height: 120px;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        /* Animated Background */
+        .bg-gradient {
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(123, 47, 247, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(0, 255, 245, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(255, 0, 255, 0.08) 0%, transparent 50%);
+            animation: rotate 40s linear infinite;
+            z-index: 0;
+        }
+
+        @keyframes rotate {
+            100% { transform: rotate(360deg); }
+        }
+
+        .grain {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            opacity: 0.03;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Layout */
+        .app-container {
+            position: relative;
+            display: flex;
+            height: 100vh;
+            z-index: 2;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: rgba(10, 10, 15, 0.8);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            padding: 2rem 1.5rem;
+            overflow-y: auto;
+        }
+
+        .logo {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 3rem;
+            text-align: center;
+            position: relative;
+        }
+
+        .logo::after {
+            content: '';
+            position: absolute;
+            bottom: -0.5rem;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            border-radius: 3px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 1rem 1.2rem;
+            margin-bottom: 0.5rem;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 245, 0.1), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .nav-item:hover::before {
+            left: 100%;
+        }
+
+        .nav-item:hover {
+            background: var(--glass-bg);
+            transform: translateX(5px);
+        }
+
+        .nav-item.active {
+            background: var(--glass-bg);
+            border-left: 3px solid var(--primary);
+        }
+
+        .nav-item i {
+            font-size: 1.2rem;
+            margin-right: 1rem;
+            width: 24px;
+            text-align: center;
+        }
+
+        .nav-item span {
+            font-weight: 500;
+        }
+
+        .nav-section {
+            margin-top: 2rem;
+        }
+
+        .nav-section-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-dim);
+            margin-bottom: 1rem;
+            padding: 0 1.2rem;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Top Bar */
+        .top-bar {
+            display: flex;
+            align-items: center;
+            padding: 1.5rem 2rem;
+            gap: 1rem;
+            background: rgba(10, 10, 15, 0.6);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .search-container {
+            flex: 1;
+            max-width: 600px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 0.9rem 1.2rem 0.9rem 3rem;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 50px;
+            color: var(--text);
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0, 255, 245, 0.1),
+                        0 0 20px rgba(0, 255, 245, 0.2);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 1.2rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-dim);
+        }
+
+        .theme-switch {
+            display: flex;
+            gap: 0.5rem;
+            background: var(--glass-bg);
+            padding: 0.5rem;
+            border-radius: 50px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .theme-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .theme-btn.active {
+            border-color: var(--text);
+            box-shadow: 0 0 15px currentColor;
+        }
+
+        .theme-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .theme-purple { background: linear-gradient(135deg, #7b2ff7, #ff00ff); }
+        .theme-cyan { background: linear-gradient(135deg, #00fff5, #00d4ff); }
+        .theme-orange { background: linear-gradient(135deg, #ff6b00, #ffaa00); }
+        .theme-green { background: linear-gradient(135deg, #00ff88, #00d4a1); }
+
+        /* Content Area */
+        .content-area {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+            display: flex;
+            gap: 2rem;
+        }
+
+        /* Now Playing Section */
+        .now-playing {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2rem;
+        }
+
+        .album-art-container {
+            position: relative;
+            width: 360px;
+            height: 360px;
+            perspective: 1000px;
+        }
+
+        .album-art {
+            width: 100%;
+            height: 100%;
+            border-radius: 24px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            overflow: hidden;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 
+                0 20px 60px rgba(0, 0, 0, 0.5),
+                0 0 80px rgba(123, 47, 247, 0.3);
+        }
+
+        .album-art:hover {
+            transform: rotateY(5deg) rotateX(-5deg);
+        }
+
+        .album-art img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .album-art-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 5rem;
+            color: var(--text-dim);
+            background: linear-gradient(135deg, var(--glass-bg), rgba(123, 47, 247, 0.1));
+        }
+
+        .play-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            cursor: pointer;
+        }
+
+        .album-art:hover .play-overlay {
+            opacity: 1;
+        }
+
+        .play-overlay i {
+            font-size: 4rem;
+            color: var(--primary);
+            filter: drop-shadow(0 0 20px var(--primary));
+        }
+
+        /* Track Info */
+        .track-info {
+            text-align: center;
+            max-width: 500px;
+        }
+
+        .track-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, var(--text), var(--text-dim));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .track-artist {
+            font-size: 1.1rem;
+            color: var(--text-dim);
+            margin-bottom: 1rem;
+        }
+
+        /* Audio Visualizer */
+        .visualizer {
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            height: 80px;
+            gap: 4px;
+            margin-top: 1rem;
+        }
+
+        .visualizer-bar {
+            width: 6px;
+            background: linear-gradient(to top, var(--primary), var(--secondary));
+            border-radius: 3px 3px 0 0;
+            animation: wave 1s ease-in-out infinite;
+            transform-origin: bottom;
+        }
+
+        .visualizer-bar:nth-child(1) { animation-delay: 0s; height: 30%; }
+        .visualizer-bar:nth-child(2) { animation-delay: 0.1s; height: 50%; }
+        .visualizer-bar:nth-child(3) { animation-delay: 0.2s; height: 70%; }
+        .visualizer-bar:nth-child(4) { animation-delay: 0.3s; height: 90%; }
+        .visualizer-bar:nth-child(5) { animation-delay: 0.4s; height: 60%; }
+        .visualizer-bar:nth-child(6) { animation-delay: 0.5s; height: 80%; }
+        .visualizer-bar:nth-child(7) { animation-delay: 0.6s; height: 40%; }
+        .visualizer-bar:nth-child(8) { animation-delay: 0.7s; height: 55%; }
+        .visualizer-bar:nth-child(9) { animation-delay: 0.8s; height: 75%; }
+        .visualizer-bar:nth-child(10) { animation-delay: 0.9s; height: 45%; }
+        .visualizer-bar:nth-child(11) { animation-delay: 1s; height: 65%; }
+        .visualizer-bar:nth-child(12) { animation-delay: 1.1s; height: 85%; }
+        .visualizer-bar:nth-child(13) { animation-delay: 1.2s; height: 35%; }
+        .visualizer-bar:nth-child(14) { animation-delay: 1.3s; height: 60%; }
+        .visualizer-bar:nth-child(15) { animation-delay: 1.4s; height: 80%; }
+        .visualizer-bar:nth-child(16) { animation-delay: 1.5s; height: 50%; }
+
+        @keyframes wave {
+            0%, 100% { transform: scaleY(0.3); opacity: 0.5; }
+            50% { transform: scaleY(1); opacity: 1; }
+        }
+
+        .visualizer.paused .visualizer-bar {
+            animation-play-state: paused;
+            opacity: 0.3;
+        }
+
+        /* Playlist */
+        .playlist-section {
+            width: 400px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .playlist-header {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .playlist-items {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .playlist-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 0.5rem;
+            border: 1px solid transparent;
+        }
+
+        .playlist-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--glass-border);
+        }
+
+        .playlist-item.active {
+            background: rgba(0, 255, 245, 0.1);
+            border-color: var(--primary);
+        }
+
+        .playlist-thumb {
+            width: 50px;
+            height: 50px;
+            border-radius: 8px;
+            background: var(--glass-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .playlist-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .playlist-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .playlist-title {
+            font-weight: 600;
+            font-size: 0.95rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 0.2rem;
+        }
+
+        .playlist-artist {
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .playlist-duration {
+            font-size: 0.85rem;
+            color: var(--text-dim);
+        }
+
+        /* Bottom Player */
+        .bottom-player {
+            height: var(--player-height);
+            background: rgba(5, 5, 8, 0.95);
+            backdrop-filter: blur(30px);
+            border-top: 1px solid var(--glass-border);
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        /* Progress Bar */
+        .progress-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .progress-bar-container {
+            position: relative;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            cursor: pointer;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 3px;
+            width: 30%;
+            position: relative;
+            transition: width 0.1s linear;
+        }
+
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 14px;
+            height: 14px;
+            background: var(--text);
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(0, 255, 245, 0.5);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .progress-bar-container:hover .progress-bar::after {
+            opacity: 1;
+        }
+
+        .time-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: var(--text-dim);
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .control-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.1rem;
+        }
+
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: scale(1.05);
+        }
+
+        .control-btn.play {
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border: none;
+            font-size: 1.4rem;
+            box-shadow: 0 0 20px rgba(0, 255, 245, 0.4);
+        }
+
+        .control-btn.play:hover {
+            box-shadow: 0 0 30px rgba(0, 255, 245, 0.6);
+        }
+
+        /* Volume */
+        .volume-section {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .volume-icon {
+            color: var(--text-dim);
+            cursor: pointer;
+        }
+
+        .volume-slider {
+            width: 100px;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .volume-level {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 3px;
+            width: 70%;
+        }
+
+        /* Extra Actions */
+        .extra-actions {
+            display: flex;
+            gap: 0.8rem;
+        }
+
+        .action-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: transparent;
+            border: 1px solid var(--glass-border);
+            color: var(--text-dim);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn:hover {
+            background: var(--glass-bg);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .action-btn.active {
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--glass-bg);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .playlist-section {
+                width: 320px;
+            }
+
+            .album-art-container {
+                width: 300px;
+                height: 300px;
+            }
+        }
+
+        @media (max-width: 968px) {
+            .sidebar {
+                position: absolute;
+                left: -100%;
+                z-index: 10;
+                transition: left 0.3s ease;
+            }
+
+            .sidebar.open {
+                left: 0;
+            }
+
+            .content-area {
+                flex-direction: column;
+            }
+
+            .playlist-section {
+                width: 100%;
+            }
+
+            .bottom-player {
+                padding: 1rem;
+            }
+
+            .controls {
+                gap: 0.5rem;
+            }
+        }
+
+        /* Loading Animation */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .loading {
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        /* Floating Particles */
+        .particle {
+            position: fixed;
+            width: 4px;
+            height: 4px;
+            background: var(--primary);
+            border-radius: 50%;
+            pointer-events: none;
+            opacity: 0;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) translateX(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.5;
+            }
+            90% {
+                opacity: 0.5;
+            }
+            100% {
+                transform: translateY(-100vh) translateX(100px);
+                opacity: 0;
+            }
+        }
+        .speed-section { display: flex; align-items: center; }
+        .speed-select { background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text); border-radius: 12px; padding: 0.5rem 0.8rem; }
+    </style>
+</head>
+<body>
+    <!-- Background -->
+    <div class="bg-gradient"></div>
+    <div class="grain"></div>
+
+    <!-- App Container -->
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="fas fa-music"></i> AudioPlayer
+            </div>
+
+            <nav>
+                <div class="nav-item active">
+                    <i class="fas fa-home"></i>
+                    <span>Home</span>
+                </div>
+                <div class="nav-item">
+                    <i class="fas fa-search"></i>
+                    <span>Search</span>
+                </div>
+                <div class="nav-item">
+                    <i class="fas fa-folder"></i>
+                    <span>Local Files</span>
+                </div>
+            </nav>
+
+            <div class="nav-section">
+                <div class="nav-section-title">Library</div>
+                <div class="nav-item">
+                    <i class="fas fa-heart"></i>
+                    <span>Favorites</span>
+                </div>
+                <div class="nav-item">
+                    <i class="fas fa-clock"></i>
+                    <span>History</span>
+                </div>
+                <div class="nav-item">
+                    <i class="fas fa-download"></i>
+                    <span>Downloads</span>
+                </div>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-section-title">Playlists</div>
+                <div class="nav-item">
+                    <i class="fas fa-plus"></i>
+                    <span>Create Playlist</span>
+                </div>
+                <div class="nav-item">
+                    <i class="fas fa-music"></i>
+                    <span>My Playlist #1</span>
+                </div>
+                <div class="nav-item">
+                    <i class="fas fa-music"></i>
+                    <span>Chill Vibes</span>
+                </div>
+            </div>
+
+            <div style="margin-top: auto; padding-top: 2rem;">
+                <div class="nav-item">
+                    <i class="fas fa-cog"></i>
+                    <span>Settings</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <div class="top-bar">
+                <div class="search-container">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" class="search-input" placeholder="Search for songs, artists, or albums...">
+                </div>
+
+                <div class="theme-switch">
+                    <div class="theme-btn theme-purple active" data-theme="purple"></div>
+                    <div class="theme-btn theme-cyan" data-theme="cyan"></div>
+                    <div class="theme-btn theme-orange" data-theme="orange"></div>
+                    <div class="theme-btn theme-green" data-theme="green"></div>
+                </div>
+            </div>
+
+            <!-- Content Area -->
+            <div class="content-area">
+                <!-- Now Playing -->
+                <div class="now-playing">
+                    <div class="album-art-container">
+                        <div class="album-art">
+                            <div class="album-art-placeholder">
+                                <i class="fas fa-music"></i>
+                            </div>
+                            <div class="play-overlay">
+                                <i class="fas fa-play"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="track-info">
+                        <h1 class="track-title">Select a song to play</h1>
+                        <p class="track-artist">Add songs from your library</p>
+
+                        <div class="visualizer paused">
+                            <div class="visualizer-bar"></div>
+                            <div class="visualizer-bar"></div>
+                            <div class="visualizer-bar"></div>
+                            <div class="visualizer-bar"></div>
+                            <div class="visualizer-bar"></div>
+                            <div class="visualizer-bar"></div>
+                            <div class="visualizer-bar"></div>
+                            <div class="visualizer-bar"></div>
+                            <div class="visualizer-bar"></div>
+                            <div class="visualizer-bar"></div>
+                            <div class="visualizer-bar"></div>
+                            <div class="visualizer-bar"></div>
+                            <div class="visualizer-bar"></div>
+                            <div class="visualizer-bar"></div>
+                            <div class="visualizer-bar"></div>
+                            <div class="visualizer-bar"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Playlist -->
+                <div class="playlist-section">
+                    <div class="playlist-header">
+                        <span>Now Playing</span>
+                        <div style="display:flex;align-items:center;gap:0.5rem">
+                            <button id="addFilesBtn" class="action-btn" style="width:auto;padding:0.6rem 1rem;border-radius:12px"><i class="fas fa-plus" style="margin-right:0.5rem"></i>Add Files</button>
+                            <i class="fas fa-ellipsis-h" style="cursor: pointer; color: var(--text-dim);"></i>
+                        </div>
+                    </div>
+                    <input type="file" id="fileInput" multiple accept="audio/*" style="display:none">
+
+                    <div id="playlistItems" class="playlist-items"></div>
+                </div>
+            </div>
+
+            <!-- Bottom Player -->
+            <div class="bottom-player">
+                <div class="progress-section">
+                    <div class="progress-bar-container">
+                        <div class="progress-bar"></div>
+                    </div>
+                    <div class="time-info">
+                        <span>1:23</span>
+                        <span>3:45</span>
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <div class="control-btn">
+                        <i class="fas fa-random"></i>
+                    </div>
+                    <div class="control-btn">
+                        <i class="fas fa-step-backward"></i>
+                    </div>
+                    <div class="control-btn play">
+                        <i class="fas fa-play"></i>
+                    </div>
+                    <div class="control-btn">
+                        <i class="fas fa-step-forward"></i>
+                    </div>
+                    <div class="control-btn">
+                        <i class="fas fa-redo"></i>
+                    </div>
+                </div>
+
+                <div class="volume-section">
+                    <i class="fas fa-volume-up volume-icon"></i>
+                    <div class="volume-slider">
+                        <div class="volume-level"></div>
+                    </div>
+                </div>
+                
+                <div class="speed-section">
+                    <select class="speed-select">
+                        <option value="0.75">0.75x</option>
+                        <option value="1" selected>1x</option>
+                        <option value="1.25">1.25x</option>
+                        <option value="1.5">1.5x</option>
+                        <option value="2">2x</option>
+                    </select>
+                </div>
+
+                <div class="extra-actions">
+                    <div class="action-btn">
+                        <i class="fas fa-heart"></i>
+                    </div>
+                    <div class="action-btn">
+                        <i class="fas fa-download"></i>
+                    </div>
+                    <div class="action-btn">
+                        <i class="fas fa-list"></i>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <audio id="audio" preload="metadata"></audio>
+
+    <script>
+        const themeButtons = document.querySelectorAll('.theme-btn');
+        const root = document.documentElement;
+        const themes = { purple:{ primary:'#7b2ff7', secondary:'#ff00ff', accent:'#b24bf3' }, cyan:{ primary:'#00fff5', secondary:'#00d4ff', accent:'#00a8cc' }, orange:{ primary:'#ff6b00', secondary:'#ffaa00', accent:'#ff8533' }, green:{ primary:'#00ff88', secondary:'#00d4a1', accent:'#00b377' } };
+        themeButtons.forEach(btn=>{ btn.addEventListener('click',()=>{ themeButtons.forEach(b=>b.classList.remove('active')); btn.classList.add('active'); const c=themes[btn.dataset.theme]; root.style.setProperty('--primary',c.primary); root.style.setProperty('--secondary',c.secondary); root.style.setProperty('--accent',c.accent); }); });
+        const audio=document.getElementById('audio');
+        const playlistContainer=document.getElementById('playlistItems');
+        const addFilesBtn=document.getElementById('addFilesBtn');
+        const fileInput=document.getElementById('fileInput');
+        const progressContainer=document.querySelector('.progress-bar-container');
+        const progressBar=document.querySelector('.progress-bar');
+        const currentTimeEl=document.querySelector('.time-info span:first-child');
+        const durationEl=document.querySelector('.time-info span:last-child');
+        const playBtn=document.querySelector('.control-btn.play');
+        const playIcon=playBtn.querySelector('i');
+        const prevBtn=document.querySelector('.controls .control-btn:nth-child(2)');
+        const nextBtn=document.querySelector('.controls .control-btn:nth-child(4)');
+        const shuffleBtn=document.querySelector('.controls .control-btn:nth-child(1)');
+        const repeatBtn=document.querySelector('.controls .control-btn:nth-child(5)');
+        const volumeSlider=document.querySelector('.volume-slider');
+        const volumeLevel=document.querySelector('.volume-level');
+        const speedSelect=document.querySelector('.speed-select');
+        const trackTitle=document.querySelector('.track-title');
+        const trackArtist=document.querySelector('.track-artist');
+        const visualizer=document.querySelector('.visualizer');
+        let playlist=[]; let currentIndex=-1; let shuffle=false; let repeatMode='none';
+        function formatTime(s){ if(!isFinite(s)) return '0:00'; const m=Math.floor(s/60); const r=Math.floor(s%60); return m+':' + (r<10?'0'+r:r); }
+        function updatePlayUI(state){ playIcon.className=state?'fas fa-pause':'fas fa-play'; visualizer.classList.toggle('paused', !state); }
+        function loadTrack(i){ if(i<0||i>=playlist.length) return; currentIndex=i; const item=playlist[i]; audio.src=item.url; trackTitle.textContent=item.title||'Unknown'; trackArtist.textContent=item.artist||'Local File'; const items=playlistContainer.querySelectorAll('.playlist-item'); items.forEach(el=>el.classList.remove('active')); if(items[i]) items[i].classList.add('active'); audio.play(); }
+        addFilesBtn.addEventListener('click',()=>fileInput.click());
+        fileInput.addEventListener('change',(e)=>{ const files=Array.from(e.target.files||[]); files.forEach(f=>{ const url=URL.createObjectURL(f); const item={ url, title:f.name, artist:'Local File', duration:0 }; const el=document.createElement('div'); el.className='playlist-item'; el.innerHTML='<div class="playlist-thumb"><i class="fas fa-music" style="color: var(--text-dim);"></i></div><div class="playlist-info"><div class="playlist-title">'+item.title+'</div><div class="playlist-artist">'+item.artist+'</div></div><div class="playlist-duration">--:--</div>'; el.addEventListener('click',()=>{ const idx=playlist.indexOf(item); loadTrack(idx); }); playlistContainer.appendChild(el); playlist.push(item); const temp=new Audio(); temp.src=url; temp.addEventListener('loadedmetadata',()=>{ item.duration=temp.duration||0; const durEl=el.querySelector('.playlist-duration'); durEl.textContent=formatTime(item.duration); }); }); if(currentIndex===-1 && playlist.length>0){ loadTrack(0); } });
+        playBtn.addEventListener('click',()=>{ if(!audio.src) return; if(audio.paused){ audio.play(); } else { audio.pause(); } });
+        audio.addEventListener('play',()=>updatePlayUI(true));
+        audio.addEventListener('pause',()=>updatePlayUI(false));
+        prevBtn.addEventListener('click',()=>{ if(playlist.length===0) return; let i=currentIndex-1; if(i<0) i=0; loadTrack(i); });
+        nextBtn.addEventListener('click',()=>{ if(playlist.length===0) return; let i; if(shuffle){ i=Math.floor(Math.random()*playlist.length); } else { i=currentIndex+1; if(i>=playlist.length) i=playlist.length-1; } loadTrack(i); });
+        shuffleBtn.addEventListener('click',()=>{ shuffle=!shuffle; shuffleBtn.classList.toggle('active', shuffle); });
+        repeatBtn.addEventListener('click',()=>{ repeatMode=repeatMode==='none'?'all':repeatMode==='all'?'one':'none'; repeatBtn.classList.toggle('active', repeatMode!=='none'); repeatBtn.querySelector('i').className=repeatMode==='one'?'fas fa-redo-alt':'fas fa-redo'; });
+        audio.addEventListener('ended',()=>{ if(repeatMode==='one'){ audio.currentTime=0; audio.play(); return; } if(shuffle){ loadTrack(Math.floor(Math.random()*playlist.length)); return; } let i=currentIndex+1; if(i>=playlist.length){ if(repeatMode==='all'){ loadTrack(0); } else { updatePlayUI(false); } } else { loadTrack(i); } });
+        audio.addEventListener('loadedmetadata',()=>{ durationEl.textContent=formatTime(audio.duration); });
+        audio.addEventListener('timeupdate',()=>{ currentTimeEl.textContent=formatTime(audio.currentTime); const p=audio.duration?(audio.currentTime/audio.duration)*100:0; progressBar.style.width=p+'%'; });
+        progressContainer.addEventListener('click',(e)=>{ if(!audio.duration) return; const rect=progressContainer.getBoundingClientRect(); const percent=(e.clientX-rect.left)/rect.width; audio.currentTime=percent*audio.duration; });
+        volumeSlider.addEventListener('click',(e)=>{ const rect=volumeSlider.getBoundingClientRect(); const percent=((e.clientX-rect.left)/rect.width); audio.volume=Math.max(0,Math.min(1,percent)); volumeLevel.style.width=(percent*100)+'%'; });
+        speedSelect.addEventListener('change',(e)=>{ audio.playbackRate=parseFloat(e.target.value); });
+        document.querySelector('.play-overlay').addEventListener('click',()=>{ playBtn.click(); });
+        const navItems=document.querySelectorAll('.nav-item'); navItems.forEach(item=>{ item.addEventListener('click',()=>{ navItems.forEach(i=>i.classList.remove('active')); item.classList.add('active'); }); });
+        function createParticle(){ const particle=document.createElement('div'); particle.className='particle'; particle.style.left=Math.random()*100+'%'; particle.style.animationDelay=Math.random()*6+'s'; particle.style.animationDuration=(4+Math.random()*4)+'s'; document.body.appendChild(particle); setTimeout(()=>{ particle.remove(); },10000); }
+        setInterval(createParticle,3000);
+        document.addEventListener('keydown',(e)=>{ if(e.code==='Space'){ e.preventDefault(); playBtn.click(); } if(e.code==='ArrowRight' && e.ctrlKey){ nextBtn.click(); } if(e.code==='ArrowLeft' && e.ctrlKey){ prevBtn.click(); } });
+    </script>
+</body>
+</html>

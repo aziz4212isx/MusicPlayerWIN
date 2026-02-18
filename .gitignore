@@ -1,0 +1,12 @@
+android_src/
+android_versionKOTLIN/
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+logs/
+music_player.db
+venv/
+.idea/
+.vscode/

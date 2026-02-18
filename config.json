@@ -1,0 +1,13 @@
+{
+    "vlc_path": "E:/VLC",
+    "theme": "green",
+    "theme_mode": "dark",
+    "bg_style": "dynamic",
+    "ffmpeg_location": "",
+    "auto_accent": true,
+    "auto_mode": true,
+    "volume": 47,
+    "seek_step_sec": 10,
+    "download_path": "C:\\Users\\aziz\\Music\\YT_Downloads",
+    "last_playlist": []
+}
